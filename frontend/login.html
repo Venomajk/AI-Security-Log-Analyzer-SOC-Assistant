@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SOC Assistant — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="login.css"/>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-grid"></div>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Floating threat labels (decorative) -->
+  <div class="float-label fl-1">BRUTE_FORCE DETECTED</div>
+  <div class="float-label fl-2">SQL_INJECTION BLOCKED</div>
+  <div class="float-label fl-3">PORT_SCAN ALERT</div>
+  <div class="float-label fl-4">XSS ATTEMPT FLAGGED</div>
+
+  <!-- Login Card -->
+  <main class="login-wrapper">
+    <div class="login-card">
+
+      <!-- Logo -->
+      <div class="login-logo">
+        <div class="logo-icon">🛡️</div>
+        <div class="logo-text">
+          <span class="logo-title">SOC Assistant</span>
+          <span class="logo-sub">AI Security Log Analyzer</span>
+        </div>
+      </div>
+
+      <h1 class="login-heading">Welcome Back</h1>
+      <p class="login-subheading">Sign in to access your Security Operations Center</p>
+
+      <!-- Error Banner -->
+      <div class="error-banner" id="error-banner">
+        <span>⚠️</span> <span id="error-msg">Invalid credentials</span>
+      </div>
+
+      <!-- Form -->
+      <form class="login-form" onsubmit="handleLogin(event)">
+
+        <div class="field-group" id="field-username">
+          <label class="field-label" for="username">
+            <span class="label-icon">👤</span> Username
+          </label>
+          <input
+            type="text"
+            id="username"
+            class="field-input"
+            placeholder="Enter your username"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field-group" id="field-password">
+          <label class="field-label" for="password">
+            <span class="label-icon">🔑</span> Password
+          </label>
+          <div class="input-wrapper">
+            <input
+              type="password"
+              id="password"
+              class="field-input"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="eye-btn" onclick="togglePassword()" id="eye-btn" title="Show/hide password">👁</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-login" id="btn-login">
+          <span id="btn-text">🔐 Sign In to SOC</span>
+          <span id="btn-spinner" class="spinner" style="display:none;"></span>
+        </button>
+
+      </form>
+
+      <!-- Credentials hint (for demo/project) -->
+      <div class="demo-hint">
+        <span class="hint-icon">ℹ️</span>
+        Default credentials: <code>admin</code> / <code>soc@2026</code>
+      </div>
+
+      <!-- Footer -->
+      <div class="login-footer">
+        <span class="security-badge">🔒 Encrypted Session</span>
+        <span class="security-badge">🛡️ SOC Protected</span>
+        <span class="security-badge">🤖 AI Powered</span>
+      </div>
+
+    </div>
+
+    <!-- Right side stats panel (decorative) -->
+    <div class="stats-panel">
+      <div class="stats-header">
+        <span class="stats-dot"></span> Live Threat Feed
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Critical Threats Today</div>
+        <div class="stat-value critical" id="anim-critical">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Log Events Processed</div>
+        <div class="stat-value high" id="anim-events">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">IPs Flagged</div>
+        <div class="stat-value medium" id="anim-ips">0</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="threat-feed" id="threat-feed">
+        <div class="feed-item critical">🔴 BRUTE_FORCE from 192.168.1.10</div>
+        <div class="feed-item high">🟠 SQL_INJECTION from 203.0.113.77</div>
+        <div class="feed-item high">🟠 PORT_SCAN from 10.0.0.42</div>
+        <div class="feed-item medium">🟡 UNAUTHORIZED_ACCESS from 172.20.10.3</div>
+        <div class="feed-item critical">🔴 SUCCESSFUL_LOGIN_AFTER_FAILS from 192.168.10.5</div>
+        <div class="feed-item high">🟠 XSS_ATTEMPT from 198.51.100.9</div>
+        <div class="feed-item high">🟠 PATH_TRAVERSAL from 10.0.0.55</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ── Animate counter numbers
+    function animateCount(id, target, duration=1800) {
+      const el = document.getElementById(id);
+      const start = Date.now();
+      function update() {
+        const elapsed = Date.now() - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.floor(eased * target).toLocaleString();
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    window.addEventListener("load", () => {
+      setTimeout(() => animateCount("anim-critical", 12), 400);
+      setTimeout(() => animateCount("anim-events", 4730), 600);
+      setTimeout(() => animateCount("anim-ips", 37), 800);
+    });
+
+    // ── Toggle password visibility
+    function togglePassword() {
+      const inp = document.getElementById("password");
+      const btn = document.getElementById("eye-btn");
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        inp.type = "password";
+        btn.textContent = "👁";
+      }
+    }
+
+    // ── Login handler
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const btn      = document.getElementById("btn-login");
+      const btnText  = document.getElementById("btn-text");
+      const spinner  = document.getElementById("btn-spinner");
+      const banner   = document.getElementById("error-banner");
+
+      // Loading state
+      btn.disabled   = true;
+      btnText.style.display  = "none";
+      spinner.style.display  = "inline-block";
+      banner.style.display   = "none";
+
+      // Clear field errors
+      document.getElementById("field-username").classList.remove("field-error");
+      document.getElementById("field-password").classList.remove("field-error");
+
+      try {
+        const res  = await fetch("/api/auth/login", {
+          method:      "POST",
+          credentials: "same-origin",
+          headers:     { "Content-Type": "application/json" },
+          body:        JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          btnText.textContent = "✅ Redirecting...";
+          btnText.style.display = "inline";
+          spinner.style.display = "none";
+          setTimeout(() => window.location.href = "/", 600);
+        } else {
+          showError(data.error || "Invalid credentials. Please try again.");
+          document.getElementById("field-username").classList.add("field-error");
+          document.getElementById("field-password").classList.add("field-error");
+          btn.disabled = false;
+          btnText.style.display = "inline";
+          spinner.style.display = "none";
+        }
+      } catch (err) {
+        showError("Connection error. Is the server running?");
+        btn.disabled = false;
+        btnText.style.display = "inline";
+        spinner.style.display = "none";
+      }
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("error-banner");
+      document.getElementById("error-msg").textContent = msg;
+      banner.style.display = "flex";
+      banner.classList.add("shake");
+      setTimeout(() => banner.classList.remove("shake"), 500);
+    }
+
+    // ── Threat feed ticker
+    const threats = [
+      { sev: "critical", text: "🔴 BRUTE_FORCE from 192.168.1.10" },
+      { sev: "high",     text: "🟠 SQL_INJECTION from 203.0.113.77" },
+      { sev: "high",     text: "🟠 PORT_SCAN from 10.0.0.42" },
+      { sev: "critical", text: "🔴 SUCCESSFUL_LOGIN_AFTER_FAILS from 192.168.10.5" },
+      { sev: "high",     text: "🟠 XSS_ATTEMPT from 198.51.100.9" },
+      { sev: "medium",   text: "🟡 UNAUTHORIZED_ACCESS from 172.20.10.3" },
+      { sev: "high",     text: "🟠 PATH_TRAVERSAL from 10.0.0.55" },
+      { sev: "high",     text: "🟠 SUSPICIOUS_FW from 203.0.113.50" },
+      { sev: "critical", text: "🔴 BRUTE_FORCE from 198.51.100.30" },
+    ];
+    let feedIndex = 0;
+    setInterval(() => {
+      const feed = document.getElementById("threat-feed");
+      const item = document.createElement("div");
+      const t    = threats[feedIndex % threats.length];
+      item.className = `feed-item ${t.sev} feed-new`;
+      item.textContent = t.text;
+      feed.prepend(item);
+      feedIndex++;
+      const items = feed.querySelectorAll(".feed-item");
+      if (items.length > 8) items[items.length - 1].remove();
+    }, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOC Assistant — AI Security Log Analyzer</title>
+  <meta name="description" content="AI-Powered Security Operations Center (SOC) Assistant for real-time log analysis, threat detection, and incident reporting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  
+  <!-- Leaflet CSS & JS for Threat Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=20260907_02" />
+</head>
+<body>
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🛡️</div>
+      <div>
+        <div class="logo-title">SOC Assistant</div>
+        <div class="logo-sub">AI Security Analyzer</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-tab="dashboard" id="nav-dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="#" class="nav-item" data-tab="threats" id="nav-threats">
+        <span class="nav-icon">⚠️</span> Threats
+      </a>
+      <a href="#" class="nav-item" data-tab="logs" id="nav-logs">
+        <span class="nav-icon">📋</span> Log Events
+      </a>
+      <a href="#" class="nav-item" data-tab="analyze" id="nav-analyze">
+        <span class="nav-icon">🔍</span> Analyze Log
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-indicator">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">System Active</span>
+      </div>
+      <button class="btn btn-secondary btn-full" onclick="clearHistory()" style="margin-top:12px;font-size:0.75rem;padding:6px 10px;">
+        🗑️ Clear All History
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Security Dashboard</h1>
+        <span class="topbar-subtitle" id="page-subtitle">Overview of detected threats</span>
+      </div>
+      <div class="topbar-right">
+        <div class="user-badge" id="user-badge" style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--accent-cyan);background:rgba(0,212,255,0.08);padding:5px 12px;border-radius:20px;border:1px solid rgba(0,212,255,0.2);">
+          <span>👤</span> <b id="user-name-display">admin</b>
+        </div>
+        <button class="btn btn-outline" id="btn-refresh" onclick="loadDashboard()">
+          <span>↻</span> Refresh
+        </button>
+        <button class="btn btn-primary" id="btn-report" onclick="downloadReport()">
+          <span>📄</span> Download Report
+        </button>
+        <button class="btn btn-outline" onclick="logout()" style="border-color:rgba(255,77,77,0.4);color:var(--critical);">
+          <span>🚪</span> Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- ─────────────────── TAB: DASHBOARD ─────────────────── -->
+    <section class="tab-content active" id="tab-dashboard">
+
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card critical">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-critical">0</div>
+            <div class="stat-label">Critical</div>
+          </div>
+        </div>
+        <div class="stat-card high">
+          <div class="stat-icon">🟠</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-high">0</div>
+            <div class="stat-label">High</div>
+          </div>
+        </div>
+        <div class="stat-card medium">
+          <div class="stat-icon">🟡</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-medium">0</div>
+            <div class="stat-label">Medium</div>
+          </div>
+        </div>
+        <div class="stat-card low">
+          <div class="stat-icon">🟢</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-low">0</div>
+            <div class="stat-label">Low</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Threat Severity Distribution</h3>
+          </div>
+          <div class="chart-body">
+            <canvas id="severityChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Top Attacking IPs</h3>
+          </div>
+          <div class="chart-body">
+            <canvas id="ipChart"></canvas>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Interactive Threat Map -->
+      <div class="chart-card" style="margin-top: 1.5rem; height: 400px; padding: 0;">
+        <div class="chart-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+          <h3>Live Threat Map</h3>
+        </div>
+        <div id="threat-map" style="height: calc(100% - 60px); width: 100%; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;"></div>
+      </div>
+
+      <!-- Recent Threats -->
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Recent Threats</h3>
+          <button class="btn btn-sm btn-outline" onclick="switchTab('threats')">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <table id="recent-threats-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Threat Type</th>
+                <th>Source IP</th>
+                <th>Events</th>
+                <th>First Seen</th>
+              </tr>
+            </thead>
+            <tbody id="recent-threats-body">
+              <tr><td colspan="5" class="empty-row">No data — analyze a log file first.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─────────────────── TAB: THREATS ─────────────────── -->
+    <section class="tab-content" id="tab-threats">
+      <div class="filter-bar">
+        <label>Filter by Severity:</label>
+        <select id="sev-filter" onchange="renderThreatsTable()">
+          <option value="">All</option>
+          <option value="Critical">🔴 Critical</option>
+          <option value="High">🟠 High</option>
+          <option value="Medium">🟡 Medium</option>
+          <option value="Low">🟢 Low</option>
+        </select>
+        <input type="text" id="threat-search" placeholder="Search threat type or IP..." oninput="renderThreatsTable()" />
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table id="threats-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Threat Type</th>
+                <th>Source IP</th>
+                <th>Username</th>
+                <th>Events</th>
+                <th>Description</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="threats-body">
+              <tr><td colspan="7" class="empty-row">No threats found. Analyze a log file first.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────── TAB: LOGS ─────────────────── -->
+    <section class="tab-content" id="tab-logs">
+      <div class="filter-bar">
+        <label>Filter by Type:</label>
+        <select id="log-type-filter" onchange="renderLogsTable()">
+          <option value="">All</option>
+          <option value="auth">Auth/SSH</option>
+          <option value="apache">Apache/Web</option>
+          <option value="firewall">Firewall</option>
+        </select>
+        <input type="text" id="log-search" placeholder="Search IP or event type..." oninput="renderLogsTable()" />
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table id="logs-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Log Type</th>
+                <th>Source IP</th>
+                <th>Username</th>
+                <th>Event Type</th>
+                <th>Raw Log</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body">
+              <tr><td colspan="6" class="empty-row">No log events. Analyze a log file first.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────── TAB: ANALYZE ─────────────────── -->
+    <section class="tab-content" id="tab-analyze">
+      <div class="analyze-grid">
+
+        <!-- Upload Card -->
+        <div class="analyze-card">
+          <div class="analyze-card-icon">📁</div>
+          <h3>Upload Log File</h3>
+          <p>Upload a local SSH/Auth, Apache/Nginx, or Firewall log file.</p>
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <div class="upload-icon">⬆️</div>
+            <div class="upload-text">Click to browse or drag & drop</div>
+            <div class="upload-hint">.log or .txt files</div>
+            <input type="file" id="file-input" accept=".log,.txt" style="display:none" onchange="handleFileSelect(this)" />
+          </div>
+          <div id="selected-file" class="selected-file"></div>
+          <button class="btn btn-primary btn-full" id="btn-upload" onclick="uploadFile()" disabled>
+            🔍 Analyze Local File
+          </button>
+        </div>
+
+        <!-- LIVE URL Card -->
+        <div class="analyze-card">
+          <div class="analyze-card-icon">🌐</div>
+          <h3>Analyze Live Online Log</h3>
+          <p>Paste a live URL link to any online log file or stream.</p>
+          <div style="margin-bottom:12px;">
+            <input type="url" id="url-input" placeholder="https://example.com/live_server.log" class="url-input-field" />
+          </div>
+
+          <div class="url-preset-label">🔥 Quick Demo Attack URLs:</div>
+          <div class="url-preset-list">
+            <button class="preset-chip threat-chip" onclick="setDemoUrl('auth')">
+              🚨 <b>SSH Brute-Force Log</b> <span class="chip-badge">4 Critical</span>
+            </button>
+
+            <button class="preset-chip threat-chip" onclick="setDemoUrl('apache')">
+              💥 <b>Web Attack (SQLi/XSS)</b> <span class="chip-badge">4 Critical</span>
+            </button>
+
+            <button class="preset-chip threat-chip" onclick="setDemoUrl('firewall')">
+              🛡️ <b>Firewall Probe Log</b> <span class="chip-badge">3 High</span>
+            </button>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="analyzeUrl()">
+            ⚡ Fetch & Analyze Live Log
+          </button>
+        </div>
+
+        <!-- Sample Logs Card -->
+        <div class="analyze-card">
+          <div class="analyze-card-icon">📂</div>
+          <h3>Use Sample Log Files</h3>
+          <p>Try the pre-built demo logs to see the system in action immediately.</p>
+          <div id="sample-list" class="sample-list">
+            <div class="loading-text">Loading samples...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Analysis Progress -->
+      <div class="progress-area" id="progress-area" style="display:none">
+        <div class="progress-card">
+          <div class="progress-spinner"></div>
+          <div class="progress-text" id="progress-text">Analyzing log file...</div>
+          <button class="btn btn-outline" style="margin-top:14px;font-size:0.82rem;" onclick="isAnalyzing=false; document.getElementById('progress-area').style.display='none'; setStatus('online','Ready');">
+            ✖ Cancel / Try Again
+          </button>
+        </div>
+      </div>
+
+      <!-- Analysis Result -->
+      <div class="result-card" id="result-card" style="display:none">
+        <div class="result-icon">✅</div>
+        <div class="result-info" id="result-info"></div>
+        <button class="btn btn-primary" onclick="switchTab('dashboard'); loadDashboard();">
+          View Dashboard →
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ── AI Explanation Modal ─────────────────────────────────────────── -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="modal-title">AI Threat Analysis</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20260926_05"></script>
+</body>
+</html>
